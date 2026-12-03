@@ -2264,6 +2264,22 @@ body.fiesta-activa #cumple-countdown-wrapper {
     }
 }
 
+/* Lupa del buscador destacada: dorada solo plegada; desplegada vuelve a su aspecto normal. */
+.boletines-lupa.destacado-oro[aria-expanded="true"] {
+    background: var(--primary-green);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(45, 94, 78, 0.18);
+}
+
+.boletines-lupa.destacado-oro[aria-expanded="true"]::after {
+    display: none;
+}
+
+/* El desplazamiento lateral de los botones destacados queda raro en un círculo */
+.boletines-lupa:is(.destacado-oro, .destacado-plata):hover {
+    transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
     :is(.card, .card-index, .card-disenho).destacado-oro,
     :is(.card, .card-index, .card-disenho).destacado-plata,
