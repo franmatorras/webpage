@@ -64,6 +64,7 @@
         '<h2 class="bk-h3" style="margin-top:1.25rem">El fraude</h2>' +
         '<div class="bk-campo"><label for="fraude">Fraude de la changa (puedes votarte a ti mismo)</label>' +
         '<select id="fraude">' + opciones(candidatos, 'Sin voto al fraude') + '</select></div>' +
+        '<p id="aviso-garza" class="bk-nota" role="status" hidden></p>' +
         '<div class="bk-acciones"><button type="submit" class="bk-btn bk-btn--azul" id="guardar">' + (miVoto ? 'Cambiar mi voto' : 'Votar') + '</button>' +
         (miVoto ? '<button type="button" class="bk-btn bk-btn--sec" id="retirar">Retirar mi voto</button>' : '') + '</div>' +
         '<div id="msg-voto" class="bk-mensaje" role="status"></div>' +
@@ -93,6 +94,18 @@
     }
     tops.forEach(function (s) { s.addEventListener('change', bloquearRepetidos); });
     bloquearRepetidos();
+
+    // Mismo jugador como 1º del top y como fraude: solo un aviso, el voto vale igual
+    var avisoGarza = document.getElementById('aviso-garza');
+    function comprobarGarza() {
+        var c = tops[0].value && tops[0].value === fraude.value
+            ? candidatos.find(function (x) { return String(x.id) === fraude.value; }) : null;
+        avisoGarza.hidden = !c;
+        avisoGarza.textContent = c ? c.nombre + ' ha debido de tener una actuación digna de La Garza para llevarse esos dos votos' : '';
+    }
+    tops[0].addEventListener('change', comprobarGarza);
+    fraude.addEventListener('change', comprobarGarza);
+    comprobarGarza();
 
     form.addEventListener('submit', async function (ev) {
         ev.preventDefault();

@@ -97,18 +97,19 @@
     function chipPista(x) { return '<span class="bk-chip bk-chip--gris">' + esc(B.PISTAS[x.pista] || B.PISTAS.media) + '</span>'; }
     var AVISO_GASTO = '<p class="bk-nota">Al crearla se apunta sola como gasto con el coste total; después se edita en Pagos y gastos.</p>';
 
-    // Miembros (sin baja) + invitados, para las listas de asistencia
-    function jugadoresParaLista(incluirIds) {
+    // Miembros (sin baja, salvo conDifuntos) + invitados, para las listas de asistencia.
+    // Orden alfabético por el nombre que se ve; invitados al final.
+    function jugadoresParaLista(incluirIds, conDifuntos) {
         var incluir = new Set(incluirIds || []);
         var lista = [];
         (M.d.jugador || []).forEach(function (j) {
             var m = j.id_miembro ? M.miembro.get(j.id_miembro) : null;
-            if (m && m.fecha_baja && !incluir.has(j.id)) return;
-            lista.push({ id: j.id, nombre: M.nombreJugador(j.id), invitado: !m, miembro: m, padrino: m ? null : M.padrinoDeInvitado(j.id) });
+            var difunto = !!(m && m.fecha_baja);
+            if (difunto && !conDifuntos && !incluir.has(j.id)) return;
+            lista.push({ id: j.id, nombre: M.nombreJugador(j.id), invitado: !m, miembro: m, difunto: difunto, padrino: m ? null : M.padrinoDeInvitado(j.id) });
         });
         return lista.sort(function (a, b) {
             if (a.invitado !== b.invitado) return a.invitado ? 1 : -1;
-            if (a.miembro && b.miembro) return M.compararMiembros(a.miembro, b.miembro);
             return a.nombre.localeCompare(b.nombre, 'es');
         });
     }
@@ -206,8 +207,10 @@
 
     // previo (opcional): Map idJugador -> { jugado, cerveza, vio, pagado, equipo } con lo marcado
     // en pantalla antes de reabrir el diálogo (al crear un equipo), para no perderlo.
-    function asistenciaPachanga(id, previo) {
+    // cervezasPrevias (opcional): estado de "Hay cervezas" en pantalla al reabrir.
+    function asistenciaPachanga(id, previo, cervezasPrevias) {
         var p = M.pachanga.get(id);
+        var hayCervezas = typeof cervezasPrevias === 'boolean' ? cervezasPrevias : !!p.cervezas;
         var actuales = new Map((M.d.pachanga_jugador || []).filter(function (x) { return x.id_pachanga === id; }).map(function (x) { return [x.id_jugador, x]; }));
         var equipos = (M.d.equipo || []).filter(function (e) { return e.id_pachanga === id; });
         var equipoDe = new Map((M.d.jugador_equipo || []).filter(function (x) { return x.id_pachanga === id; }).map(function (x) { return [x.id_jugador, x.id_equipo]; }));
@@ -222,10 +225,11 @@
             var a = pr || actuales.get(j.id);
             var equipoActual = pr ? pr.equipo : equipoDe.get(j.id);
             var veces = j.invitado ? (M.pjDeJugador.get(j.id) || []).filter(function (x) { return x.jugado; }).length : 0;
-            return '<tr data-jugador="' + j.id + '" data-nombre="' + esc(B.normalizar(j.nombre)) + '"><td>' + esc(j.nombre) +
-                (j.invitado ? ' <span class="bk-chip bk-chip--gris">invitado' + (j.padrino ? ' de ' + esc(j.padrino) : '') + (veces ? ' · ' + veces + (veces === 1 ? ' vez' : ' veces') : '') + '</span>' : '') + '</td>' +
+            return '<tr data-jugador="' + j.id + '" data-nombre="' + esc(B.normalizar(j.nombre)) + '"' + (j.difunto ? ' data-difunto="1"' : '') + '><td>' + esc(j.nombre) +
+                (j.difunto ? ' <span class="bk-chip bk-chip--gris">Difunto</span>' : '') +
+                (j.invitado ?' <span class="bk-chip bk-chip--gris">invitado' + (j.padrino ? ' de ' + esc(j.padrino) : '') + (veces ? ' · ' + veces + (veces === 1 ? ' vez' : ' veces') : '') + '</span>' : '') + '</td>' +
                 '<td><input type="checkbox" class="c-jugado" aria-label="Jugó"' + (a && a.jugado ? ' checked' : '') + '></td>' +
-                '<td><input type="checkbox" class="c-cerveza" aria-label="Cerveza"' + (a && a.cerveza ? ' checked' : '') + (p.cervezas ? '' : ' disabled') + '></td>' +
+                '<td><input type="checkbox" class="c-cerveza" aria-label="Cerveza"' + (a && a.cerveza && hayCervezas ? ' checked' : '') + (hayCervezas ? '' : ' disabled') + '></td>' +
                 '<td><input type="checkbox" class="c-vio" aria-label="Vino a ver"' + (a && a.vio && !a.jugado ? ' checked' : '') + '></td>' +
                 (cobrable(j.id)
                     ? '<td><input type="checkbox" class="c-pagado" aria-label="Pagado"' + (a && a.pagado ? ' checked' : '') + '></td>'
@@ -235,9 +239,11 @@
         }
 
         var cuerpo =
-            '<p class="bk-nota" style="margin-bottom:0.75rem">' + esc(B.fechaLarga(p.fecha)) + (p.cervezas ? ' · con cervezas' : ' · sin cervezas (actívalas en Editar)') +
+            '<p class="bk-nota" style="margin-bottom:0.75rem">' + esc(B.fechaLarga(p.fecha)) +
             ' · ' + (suelta ? 'cada jugador paga ' + esc(B.euros(precio)) : 'los no apuntados a la reserva pagan ' + esc(B.euros(precio)) + ' (+50 %)') + '</p>' +
             '<div class="bk-barra"><input type="search" class="buscar" placeholder="Filtrar por nombre…" aria-label="Filtrar">' +
+            '<label class="bk-check"><input type="checkbox" class="hay-cervezas"' + (hayCervezas ? ' checked' : '') + '> Hay cervezas</label>' +
+            '<label class="bk-check"><input type="checkbox" class="ocultar-difuntos" checked> Ocultar difuntos</label>' +
             '<button type="button" class="bk-btn bk-btn--peq bk-btn--sec" data-nuevo-invitado>+ Invitado</button>' +
             '<button type="button" class="bk-btn bk-btn--peq bk-btn--sec" data-nuevo-equipo>+ Equipo</button></div>' +
             '<div class="nuevo-invitado bk-card" hidden style="margin-bottom:1rem"><div class="bk-form-grid">' +
@@ -249,19 +255,22 @@
                     '<div class="bk-campo"><label>Nombre del equipo</label><input type="text" class="eq-nombre" value="' + esc(e.nombre || '') + '"></div>' +
                     '<div class="bk-campo"><label>Partidos ganados</label><input type="number" class="eq-ganados" min="0" value="' + (e.partidos_ganados == null ? '' : e.partidos_ganados) + '"></div></div>';
             }).join('') + '</div>' +
+            '<p class="bk-nota contador" role="status" style="margin-bottom:0.5rem"></p>' +
             '<div class="bk-tabla-envoltorio" style="max-height:50vh;overflow:auto"><table class="bk-tabla bk-tabla--compacta bk-asistencia-tabla"><thead><tr>' +
             '<th>Jugador</th><th>Jugó</th><th>Cerveza</th><th title="Vino a ver sin jugar">Vio</th><th>Pagado</th><th>Equipo</th></tr></thead><tbody>' +
-            jugadoresParaLista(Array.from(actuales.keys()).concat(previo ? Array.from(previo.keys()) : [])).map(filaJugador).join('') +
+            jugadoresParaLista(Array.from(actuales.keys()).concat(previo ? Array.from(previo.keys()) : []), true).map(filaJugador).join('') +
             '</tbody></table></div>';
 
         A.dialogo('Asistencia', cuerpo, async function (form) {
+            var cervezasAhora = form.querySelector('.hay-cervezas').checked;
+            if (cervezasAhora !== !!p.cervezas) A.ok(await db.from('pachanga').update({ cervezas: cervezasAhora }).eq('id', id));
             var filas = [];
             var borrar = [];
             var equiposElegidos = [];
             form.querySelectorAll('tr[data-jugador]').forEach(function (tr) {
                 var idJ = Number(tr.dataset.jugador);
                 var jugado = tr.querySelector('.c-jugado').checked;
-                var cerveza = p.cervezas && tr.querySelector('.c-cerveza').checked;
+                var cerveza = cervezasAhora && tr.querySelector('.c-cerveza').checked;
                 var vio = !jugado && tr.querySelector('.c-vio').checked;
                 var casilla = tr.querySelector('.c-pagado');
                 var pagado = casilla ? casilla.checked : null;
@@ -300,10 +309,37 @@
             ancho: '820px',
             alAbrir: function (d) {
                 var buscar = d.querySelector('.buscar');
-                buscar.addEventListener('input', function () {
+                var ocultarDifuntos = d.querySelector('.ocultar-difuntos');
+                var hayCerv = d.querySelector('.hay-cervezas');
+                var contador = d.querySelector('.contador');
+                var tbody = d.querySelector('tbody');
+
+                // Filtro por nombre + difuntos (un difunto con algo marcado nunca se oculta)
+                function actualizarVisibles() {
                     var q = B.normalizar(buscar.value);
-                    d.querySelectorAll('tr[data-jugador]').forEach(function (tr) { tr.hidden = q && tr.dataset.nombre.indexOf(q) < 0; });
+                    d.querySelectorAll('tr[data-jugador]').forEach(function (tr) {
+                        var marcado = Array.prototype.some.call(tr.querySelectorAll('input[type=checkbox]'), function (c) { return c.checked && !c.classList.contains('c-pagado'); });
+                        var ocultoDifunto = ocultarDifuntos.checked && tr.dataset.difunto && !marcado;
+                        tr.hidden = !!((q && tr.dataset.nombre.indexOf(q) < 0) || ocultoDifunto);
+                    });
+                }
+                function contar() {
+                    var n = function (sel) { return d.querySelectorAll('tr[data-jugador] ' + sel + ':checked').length; };
+                    contador.textContent = 'Jugaron: ' + n('.c-jugado') + (hayCerv.checked ? ' · Cervezas: ' + n('.c-cerveza') : '') + ' · Vieron: ' + n('.c-vio');
+                }
+                buscar.addEventListener('input', actualizarVisibles);
+                ocultarDifuntos.addEventListener('change', actualizarVisibles);
+                hayCerv.addEventListener('change', function () {
+                    d.querySelectorAll('.c-cerveza').forEach(function (c) {
+                        c.disabled = !hayCerv.checked;
+                        if (!hayCerv.checked) c.checked = false;
+                    });
+                    contar();
                 });
+                tbody.addEventListener('change', contar);
+                actualizarVisibles();
+                contar();
+
                 // Marcar cerveza o equipo implica estar en la lista
                 d.querySelectorAll('tr[data-jugador]').forEach(function (tr) {
                     tr.querySelector('.c-equipo').addEventListener('change', function () {
@@ -328,6 +364,7 @@
                     if (mismo && confirm('Ya hay un invitado llamado "' + nombre + '". ¿Es la misma persona?\n\nAceptar: se marca el que ya existe (acumula sus pachangas y deudas).\nCancelar: se crea otro invitado distinto.')) {
                         mismo.hidden = false;
                         mismo.querySelector('.c-jugado').checked = true;
+                        contar();
                         mismo.scrollIntoView({ block: 'center' });
                         return;
                     }
@@ -338,9 +375,10 @@
                         M.d.jugador.push(jug);
                         M.invitado.set(inv.id, inv);
                         M.jugador.set(jug.id, jug);
-                        var tbody = d.querySelector('tbody');
                         tbody.insertAdjacentHTML('beforeend', filaJugador({ id: jug.id, nombre: nombre, invitado: true }));
                         tbody.lastElementChild.querySelector('.c-jugado').checked = true;
+                        tbody.lastElementChild.querySelector('.c-cerveza').disabled = !hayCerv.checked;
+                        contar();
                         d.querySelector('.inv-nombre').value = '';
                         panelInv.hidden = true;
                     } catch (e) {
@@ -366,9 +404,10 @@
                                 equipo: eq ? Number(eq) : null
                             });
                         });
+                        var cervezasMarcadas = hayCerv.checked;
                         d.close();
                         await recargar();
-                        asistenciaPachanga(id, marcado);
+                        asistenciaPachanga(id, marcado, cervezasMarcadas);
                     } catch (e) {
                         alert(B.traducirError(e));
                     }
