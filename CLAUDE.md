@@ -39,7 +39,7 @@ After any change, manually check the page in a browser and check the console for
 ### Adding a new boletín (the most common content update)
 
 1. Add a new `projects/boletines/boletin-0XX.html` by copying `projects/boletines/_plantilla-boletin.html` (current native HTML template, "BOF" design, `bf-` styles at the end of `style.css`; unpublished because Jekyll skips `_` files — remove its `noindex` meta in the copy). `_plantilla-boletin-clasica.html` is the previous native design (`bn-` styles, used by boletin-019 to 021). Older boletines are Canva embeds (copy one of those only for a Canva issue).
-2. Add a corresponding `.card` block at the top of the list in `projects/boletines.html` linking to it, plus a preview image in `src/boletines/cabeceras/`.
+2. Add a corresponding `.card` block at the top of the list in `projects/boletines.html` linking to it, plus a preview image in `src/boletines/cabeceras/`. Keep `.card-date` as "D mes AAAA": the list's search and year filter (`projects/js/boletines-filtro.js`) read the card text.
 
 ## Notes from repo docs
 
