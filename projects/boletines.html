@@ -28,14 +28,48 @@
     <main>
         <div class="header-container">
         <h2>Listado de Boletines</h2>
-        <a href="boletines/colaboracion-boletin.html" class="btn-colaborar">
-            ¿Quieres colaborar?
-        </a>
+        <div class="boletines-acciones">
+            <button type="button" class="boletines-lupa destacado-oro"aria-label="Buscar boletines" title="Buscar boletines" aria-expanded="false" aria-controls="boletines-filtro" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5"/><line x1="16" y1="16" x2="21" y2="21"/>
+                </svg>
+            </button>
+            <a href="boletines/colaboracion-boletin.html" class="btn-colaborar">
+                ¿Quieres colaborar?
+            </a>
+        </div>
     </div>
+        <!-- Buscador: lo activa js/boletines-filtro.js leyendo el texto de las tarjetas. La fecha de cada tarjeta debe llevar el año con 4 cifras. -->
+        <form class="boletines-filtro" id="boletines-filtro" role="search" hidden>
+            <input type="search" id="boletines-buscar" aria-label="Buscar boletines" placeholder="Buscar por título, tema o fecha…" autocomplete="off">
+            <div class="boletines-segmento" role="radiogroup" aria-label="Dónde buscar">
+                <label><input type="radio" name="boletines-ambito" value="todo" checked><span>Todo</span></label>
+                <label><input type="radio" name="boletines-ambito" value="titulo"><span>Título</span></label>
+            </div>
+            <label class="boletines-chip"><input type="checkbox" id="boletines-completa"><span>Palabra completa</span></label>
+            <select id="boletines-anho" aria-label="Año">
+                <option value="">Año</option>
+            </select>
+            <p class="boletines-filtro-total" aria-live="polite"></p>
+        </form>
+        <p class="boletines-filtro-vacio" hidden>Ningún boletín coincide con la búsqueda.</p>
+
         <!-- Destacar una tarjeta: añadir "destacado-oro" (prioridad alta) o "destacado-plata" junto a "card". Quitar la clase para dejarla normal. -->
         <div class="card-container">
 
             <div class="card destacado-oro">
+                <div class="card-header">
+                    <h3>Boletín VOL XVII</h3>
+                    <span class="card-date">4 diciembre 2026</span>
+                </div>
+                <div class="card-preview">
+                    <img src="../src/boletines/logo_bof.PNG" alt="Boletín VOL XVII" style="width: 100%; aspect-ratio: 892 / 257; object-fit: contain;">
+                </div>
+                <p style="margin-bottom: 1rem;">Volumen de noviembre de 2026. No te lo pierdas y léelo ya.</p>
+                <a href="boletines/boletin-022.html" style="margin-bottom: auto;">Ver Diseño</a>
+            </div>
+
+            <div class="card destacado-plata">
                 <div class="card-header">
                     <h3>Boletín VOL XVI</h3>
                     <span class="card-date">1 noviembre 2026</span>
@@ -47,7 +81,7 @@
                 <a href="boletines/boletin-021.html" style="margin-bottom: auto;">Ver Diseño</a>
             </div>
 
-            <div class="card destacado-plata">
+            <div class="card">
                 <div class="card-header">
                     <h3>Boletín VOL VIAJES</h3>
                     <span class="card-date">15 octubre 2026</span>
@@ -282,5 +316,6 @@
     </footer>
 
     <script src="../script.js"></script>
+    <script src="js/boletines-filtro.js"></script>
 </body>
 </html>
