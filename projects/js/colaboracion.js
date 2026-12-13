@@ -91,8 +91,12 @@
     // Los eventos input del editor también suben hasta el formulario
     form.addEventListener('input', alCambiar);
 
+    var botonesFormato = {};
+
     ['bold', 'italic'].forEach(function (orden) {
         var boton = document.getElementById('colab-' + orden);
+        botonesFormato[orden] = boton;
+        boton.setAttribute('aria-pressed', 'false');
 
         // mousedown: si el botón se lleva el foco, se pierde la selección
         boton.addEventListener('mousedown', function (evento) {
@@ -102,8 +106,38 @@
         boton.addEventListener('click', function () {
             editor.focus();
             document.execCommand(orden);
+            marcarFormato();
         });
     });
+
+    // N y K se quedan pulsados mientras el cursor (o lo seleccionado) está en
+    // negrita o cursiva, para saber cómo saldrá lo que se escriba.
+    function marcarFormato() {
+        var seleccion = document.getSelection();
+        // Hace falta mirar el foco: al pasar a otro campo, Safari deja la
+        // selección dentro del editor.
+        var dentro = document.activeElement === editor
+            && !!(seleccion && seleccion.rangeCount && editor.contains(seleccion.anchorNode));
+
+        Object.keys(botonesFormato).forEach(function (orden) {
+            var activo = false;
+
+            if (dentro) {
+                try {
+                    activo = document.queryCommandState(orden);
+                } catch (error) {
+                    // navegador sin queryCommandState: el botón se queda sin marcar
+                }
+            }
+
+            botonesFormato[orden].setAttribute('aria-pressed', activo ? 'true' : 'false');
+        });
+    }
+
+    document.addEventListener('selectionchange', marcarFormato);
+    // Ctrl+B / Ctrl+I con el cursor quieto no cambian la selección
+    editor.addEventListener('keyup', marcarFormato);
+    editor.addEventListener('blur', marcarFormato);
 
     function insertar(datos) {
         var html = datos.getData('text/html');

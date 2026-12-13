@@ -47,7 +47,7 @@
         var msg = (e && (e.message || e.error_description || e.error)) || String(e);
         if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'No hay conexión con el servidor. Revisa tu internet y vuelve a intentarlo.';
         if (/JWT expired/i.test(msg)) return 'La sesión ha caducado: recarga la página para volver a entrar.';
-        if (/colaboraciones_soy_lector/i.test(msg)) return 'Falta ejecutar en Supabase el apartado 7 de colaboraciones_setup.sql.';
+        if (/colaboraciones_soy_lector|colaboraciones_marcar|recibida_en/i.test(msg)) return 'Falta volver a ejecutar colaboraciones_setup.sql en Supabase (apartado 7).';
         if (/row-level security|permission denied/i.test(msg)) return 'Tu cuenta no tiene permiso para esto.';
         return msg;
     }
@@ -74,6 +74,15 @@
 
     // Un espacio entre bloques: si no, "fin</p><p>Otro" cuenta como una palabra
     // (igual que en colaboracion.js)
+    // La misma carpeta con folio que el botón "Ver envíos" (buzon-boton.js)
+    var ICONO_CARPETA =
+        '<svg class="colab-chip-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path d="M2 6.5A1.5 1.5 0 0 1 3.5 5H9l2 2h9.5A1.5 1.5 0 0 1 22 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18z" fill="#c8913a"/>' +
+        '<g transform="rotate(-8 11.5 9)"><rect x="6" y="2.5" width="11" height="12" rx="1" fill="#fff"/>' +
+        '<path d="M8 5.5h6.5M8 8h7M8 10.5h5" stroke="#8a9592" stroke-width="1.2" stroke-linecap="round"/></g>' +
+        '<path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h17A1.5 1.5 0 0 1 22 10.5V18a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18z" fill="#f0c060"/>' +
+        '</svg>';
+
     function palabras(html) {
         return (html.replace(/<\/p>|<br>/g, ' ').replace(/<[^>]+>/g, '').match(/\S+/g) || []).length;
     }
@@ -115,7 +124,7 @@
     async function cargar() {
         decir('Cargando…');
         var r = await cliente.from('colaboraciones')
-            .select('id, creada_en, titulo, pseudonimo, contacto, html, archivo_ruta, archivo_nombre, imagen_ruta, imagen_pie')
+            .select('id, creada_en, titulo, pseudonimo, contacto, html, archivo_ruta, archivo_nombre, imagen_ruta, imagen_pie, recibida_en')
             .order('creada_en', { ascending: false });
         if (r.error) throw r.error;
         filas = r.data || [];
@@ -150,7 +159,8 @@
     function pintarContador() {
         var n = filas.length;
         if (!n) { decir('No hay envíos.'); return; }
-        var texto = n + (n === 1 ? ' envío.' : ' envíos.');
+        var pendientes = filas.filter(function (f) { return !f.recibida_en; }).length;
+        var texto = n + (n === 1 ? ' envío' : ' envíos') + (pendientes ? ', ' + pendientes + ' sin recibir.' : '.');
         if (n >= MAX_GUARDADAS) texto += ' El buzón está lleno y no admite más: borra los que ya hayas publicado.';
         else if (n >= MAX_GUARDADAS - 5) texto += ' Quedan ' + (MAX_GUARDADAS - n) + ' huecos antes de que el buzón se cierre.';
         decir(texto, n >= MAX_GUARDADAS);
@@ -172,11 +182,17 @@
         sum.appendChild(crear('span', 'colab-envio-titulo', f.titulo));
         sum.appendChild(crear('span', 'colab-pista', f.pseudonimo + ' · ' + fecha(f.creada_en)));
         var chips = crear('span', 'colab-chips');
+        var pendiente = crear('span', 'colab-chip colab-chip--pendiente');
+        pendiente.innerHTML = ICONO_CARPETA;   // texto fijo de este archivo
+        pendiente.appendChild(document.createTextNode('Sin recibir'));
+        chips.appendChild(pendiente);
+        f.ui = { det: det, pendiente: pendiente };
         if (!f.html) chips.appendChild(chip('Sin texto convertido'));
         if (f.archivo_ruta) chips.appendChild(llego(f.archivo_ruta) === false ? chip('Falta el archivo', true) : chip('Archivo'));
         if (f.imagen_ruta) chips.appendChild(llego(f.imagen_ruta) === false ? chip('Falta la imagen', true) : chip('Imagen'));
-        if (chips.childNodes.length) sum.appendChild(chips);
+        sum.appendChild(chips);
         det.appendChild(sum);
+        pintarMarca(f);
 
         // El contenido se pinta al abrirlo por primera vez (la imagen se descarga entonces)
         det.addEventListener('toggle', function () {
@@ -203,14 +219,15 @@
 
         var dl = crear('dl', 'colab-datos');
         dato(dl, 'Contacto', f.contacto);
-        dato(dl, 'Recibido', fecha(f.creada_en));
+        dato(dl, 'Enviado', fecha(f.creada_en));
+        f.ui.recibido = dato(dl, 'Recibido', '');
 
         if (f.archivo_ruta) {
             if (llego(f.archivo_ruta) === false) {
                 dato(dl, 'Archivo', f.archivo_nombre + ' (no llegó a subirse)');
             } else {
                 var bArchivo = boton('Descargar ' + f.archivo_nombre, 'colab-enlace', function () {
-                    descargar(f.archivo_ruta, nombreSeguro(f.archivo_nombre), bArchivo, aviso);
+                    descargar(f, f.archivo_ruta, nombreSeguro(f.archivo_nombre), bArchivo, aviso);
                 });
                 dato(dl, 'Archivo', bArchivo);
             }
@@ -224,7 +241,8 @@
         var html = f.html ? cleanHtml(f.html) : '';
         if (html) {
             texto.innerHTML = html;   // seguro: cleanHtml lo reconstruye desde cero con texto escapado
-            cuerpo.appendChild(crear('p', 'colab-pista', palabras(html) + ' palabras'));
+            var n = palabras(html);
+            cuerpo.appendChild(crear('p', 'colab-pista', n + (n === 1 ? ' palabra' : ' palabras')));
         } else {
             texto.appendChild(crear('p', 'colab-pista', 'No se pudo convertir a texto: mira el archivo original.'));
         }
@@ -232,14 +250,27 @@
 
         var acciones = crear('div', 'colab-acciones');
         if (html) {
-            var bCopiar = boton('Copiar HTML', null, function () { copiar(html, bCopiar); });
+            var bCopiar = boton('Copiar HTML', null, function () { copiar(f, html, bCopiar, aviso); });
             acciones.appendChild(bCopiar);
         }
+        f.ui.marcar = boton('', null, function () { marcar(f, !f.recibida_en, aviso); });
+        acciones.appendChild(f.ui.marcar);
         var bBorrar = boton('Borrar envío', 'colab-borrar', function () { borrar(f, det, bBorrar, aviso); });
         acciones.appendChild(bBorrar);
         cuerpo.appendChild(acciones);
         cuerpo.appendChild(aviso);
+        pintarMarca(f);
         return cuerpo;
+    }
+
+    // Todo lo que depende de la marca de recibido, en la cabecera y (si ya se ha
+    // abierto) dentro del envío
+    function pintarMarca(f) {
+        var recibida = !!f.recibida_en;
+        f.ui.det.classList.toggle('colab-envio--pendiente', !recibida);
+        f.ui.pendiente.hidden = recibida;
+        if (f.ui.recibido) f.ui.recibido.textContent = recibida ? fecha(f.recibida_en) : 'Todavía no';
+        if (f.ui.marcar) f.ui.marcar.textContent = recibida ? 'Marcar como no recibido' : 'Marcar como recibido';
     }
 
     function pintarImagen(f, aviso) {
@@ -258,7 +289,7 @@
                 fig.insertBefore(crear('p', 'colab-pista', 'No se ha podido cargar la imagen: ' + traducir(e)), fig.firstChild);
             });
             var bImagen = boton('Descargar imagen', 'colab-enlace', function () {
-                descargar(f.imagen_ruta, 'imagen - ' + nombreSeguro(f.pseudonimo) + '.jpg', bImagen, aviso);
+                descargar(f, f.imagen_ruta, 'imagen - ' + nombreSeguro(f.pseudonimo) + '.jpg', bImagen, aviso);
             });
             fig.appendChild(bImagen);
         }
@@ -274,7 +305,33 @@
         el.classList.toggle('colab-estado--error', !!esError);
     }
 
-    async function descargar(ruta, nombre, b, aviso) {
+    // Marca o desmarca en la base de datos (la hora la pone el servidor).
+    // Devuelve false si no se ha podido, y lo dice en el aviso del envío.
+    async function marcar(f, recibida, aviso) {
+        var b = f.ui.marcar;
+        if (b) b.disabled = true;
+        try {
+            var r = await cliente.rpc('colaboraciones_marcar', { p_id: f.id, p_recibida: recibida });
+            if (r.error) throw r.error;
+            f.recibida_en = r.data;
+            pintarMarca(f);
+            pintarContador();
+            return true;
+        } catch (e) {
+            console.error(e);
+            avisar(aviso, 'No se ha podido ' + (recibida ? 'marcar como recibido' : 'desmarcar') + ': ' + traducir(e), true);
+            return false;
+        } finally {
+            if (b) b.disabled = false;
+        }
+    }
+
+    // Descargar o copiar un envío cuenta como recibirlo
+    function marcarSolo(f, aviso) {
+        if (!f.recibida_en) marcar(f, true, aviso);
+    }
+
+    async function descargar(f, ruta, nombre, b, aviso) {
         b.disabled = true;
         avisar(aviso, '');
         try {
@@ -288,6 +345,7 @@
             a.click();
             a.remove();
             setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+            marcarSolo(f, aviso);
         } catch (e) {
             console.error(e);
             avisar(aviso, 'No se ha podido descargar: ' + traducir(e), true);
@@ -296,7 +354,7 @@
         }
     }
 
-    async function copiar(html, b) {
+    async function copiar(f, html, b, aviso) {
         var ok = false;
         try {
             await navigator.clipboard.writeText(html);
@@ -314,6 +372,7 @@
             area.remove();
         }
         b.textContent = ok ? 'Copiado' : 'No se ha podido copiar';
+        if (ok) marcarSolo(f, aviso);
         setTimeout(function () { b.textContent = 'Copiar HTML'; }, 2000);
     }
 

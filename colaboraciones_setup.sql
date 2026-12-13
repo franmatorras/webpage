@@ -303,7 +303,7 @@ create trigger colaboraciones_avisar
 --               when exists (select 1 from storage.objects o
 --                            where o.bucket_id = 'colaboraciones' and o.name = c.imagen_ruta)
 --               then 'recibida' else 'FALTA' end as imagen,
---          c.imagen_pie, c.html
+--          c.imagen_pie, c.recibida_en, c.html
 --   from public.colaboraciones c order by c.creada_en desc;
 --
 -- Borrar un envío, en dos pasos y en este orden:
@@ -334,6 +334,10 @@ create trigger colaboraciones_avisar
 -- Quien controle una cuenta lectora lee los envíos, con sus contactos: que
 -- tenga una contraseña buena. Si un admin resetea su contraseña, entrar en
 -- FRAN-BASKET cuanto antes para ponerle una nueva.
+--
+-- Marcas de "recibido": la página las pone al descargar un archivo o copiar el
+-- HTML, y a mano con un botón. Los envíos sin marcar son los que cuenta el botón
+-- "Ver envíos" del menú de la web (projects/js/buzon-boton.js).
 -- ---------------------------------------------------------------------
 create table if not exists buzon.lectores (
     user_id uuid primary key references auth.users (id) on delete cascade,
@@ -380,3 +384,44 @@ drop policy if exists "colaboraciones storage lector delete" on storage.objects;
 create policy "colaboraciones storage lector delete"
     on storage.objects for delete to authenticated
     using (bucket_id = 'colaboraciones' and buzon.es_lector());
+
+-- Recibido: null mientras no se haya marcado. anon no puede rellenarlo (su
+-- permiso de insert es solo para las columnas del formulario, apartado 3).
+alter table public.colaboraciones add column if not exists recibida_en timestamptz;
+
+-- Cuántos envíos quedan sin marcar. null si quien pregunta no es lector: así el
+-- botón del menú sabe con una sola petición si tiene que salir.
+create or replace function public.colaboraciones_pendientes() returns integer
+language sql stable security definer set search_path = '' as $$
+    select case when buzon.es_lector()
+                then (select count(*)::int from public.colaboraciones where recibida_en is null)
+           end;
+$$;
+revoke all on function public.colaboraciones_pendientes() from public, anon, authenticated;
+grant execute on function public.colaboraciones_pendientes() to authenticated;
+
+-- Marcar o desmarcar un envío. Va por función y no con un permiso de UPDATE
+-- para que los lectores solo puedan tocar esta marca, nunca el texto. La hora
+-- es la del servidor; volver a marcar uno ya marcado conserva la primera.
+create or replace function public.colaboraciones_marcar(p_id uuid, p_recibida boolean)
+returns timestamptz
+language plpgsql security definer set search_path = '' as $$
+declare
+    v_cuando timestamptz;
+begin
+    if not buzon.es_lector() then
+        raise exception 'solo para lectores del buzón' using errcode = '42501';
+    end if;
+
+    update public.colaboraciones
+       set recibida_en = case when p_recibida then coalesce(recibida_en, now()) end
+     where id = p_id
+    returning recibida_en into v_cuando;
+
+    if not found then
+        raise exception 'no existe ese envío' using errcode = 'P0002';
+    end if;
+    return v_cuando;
+end $$;
+revoke all on function public.colaboraciones_marcar(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.colaboraciones_marcar(uuid, boolean) to authenticated;

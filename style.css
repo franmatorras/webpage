@@ -3652,6 +3652,13 @@ img.bn-portada-imagen {
     cursor: pointer;
 }
 
+/* N y K pulsados: el cursor está en negrita o cursiva (ver marcarFormato en colaboracion.js) */
+.colab-barra button[aria-pressed="true"] {
+    color: #fff;
+    background: var(--primary-green);
+    border-color: var(--primary-green);
+}
+
 .colab-barra .colab-pista {
     margin-left: auto;
 }
@@ -3855,4 +3862,64 @@ img.bn-portada-imagen {
 
 .colab-envio-cuerpo .colab-estado:empty {
     display: none;
+}
+
+/* Envíos sin marcar como recibidos */
+.colab-envio--pendiente {
+    border-left: 4px solid var(--primary-terracotta);
+}
+
+.colab-chip--pendiente {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    color: var(--primary-terracotta);
+    background: #f8ece7;
+}
+
+.colab-chip-icono {
+    width: 1.15em;
+    height: 1.15em;
+    flex: 0 0 auto;
+}
+
+/* ===== Botón "Ver envíos" del menú, solo para quien lee el buzón (ver projects/js/buzon-boton.js) ===== */
+/* El enlace se queda como los demás del menú (si no, su texto baja unos píxeles) */
+.buzon-boton-pendientes {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.45rem;
+    padding: 0.1rem 0.5rem 0.1rem 0.3rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+    color: #fff;
+    background: var(--primary-terracotta);
+    border-radius: 999px;
+}
+
+.buzon-boton-icono {
+    width: 1.25em;
+    height: 1.25em;
+    flex: 0 0 auto;
+}
+
+/* Punto en ☰ (solo se ve en el móvil, que es cuando existe el botón) */
+.nav-toggle.buzon-boton-aviso {
+    position: relative;
+}
+
+.nav-toggle.buzon-boton-aviso::after {
+    content: '';
+    position: absolute;
+    top: 0.35rem;
+    right: 0.3rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    background: var(--primary-terracotta);
+    border: 2px solid #fff;
+    border-radius: 50%;
 }
