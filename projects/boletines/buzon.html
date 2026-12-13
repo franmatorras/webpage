@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Página privada: no enlazada desde ningún sitio. Lo que la protege es la base de datos
+         (colaboraciones_setup.sql, apartado 7), no que la dirección sea secreta. -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Buzón de colaboraciones</title>
+    <link rel="stylesheet" href="../../style.css">
+    <script src="/global.js"></script>
+</head>
+<body>
+    <div class="cover-image-boletin"></div>
+    <header>
+        <h1>Buzón de colaboraciones</h1>
+        <nav>
+            <ul>
+                <li><a href="../../index.html">Home</a></li>
+                <li><a href="colaboracion-boletin.html">Volver a Colaborar</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="card-container-vertical">
+            <!-- Lo pinta projects/js/buzon.js -->
+            <section class="colab" id="buzon">
+                <h2>Envíos recibidos</h2>
+                <p id="buzon-sesion" class="colab-pista" hidden></p>
+                <p id="buzon-estado" class="colab-estado" role="status" aria-live="polite">Cargando…</p>
+                <div id="buzon-lista"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Fran Matorras</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"
+            integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"
+            crossorigin="anonymous"></script>
+    <script src="/fiesta-config.js"></script>
+    <script src="../js/clean.js"></script>
+    <script src="../js/buzon.js"></script>
+</body>
+</html>

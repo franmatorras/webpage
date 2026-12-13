@@ -27,8 +27,7 @@
                 <p>¿Tienes algo que compartir con el mundo pero no tienes un medio donde hacerlo?</p>
                 <p>¿Me odias y quieres sabotear uno de mis proyectos?</p>
                 <p>Si te sientes identificado con alguna de estas opciones (o por algún otro motivo quieres participar) ¡esta es tu oportunidad!</p>
-                <p>Contáctame rellenando el formulario al final de la página y plantéame tu idea.</p>
-                
+                <p>Si ya tienes un texto, envíamelo aquí mismo. Si de momento solo tienes una idea, cuéntamela en el formulario del final de la página.</p>
             </div>
 
             <div class="card">
@@ -42,16 +41,99 @@
                     <li>Y lo más importante de todo: <strong>No utilices IA para hacer el trabajo.</strong> No voy a revisarlo en ese sentido, pero soy muy tajante con esto. El objetivo no es tener una entrada en el boletín, sino escribirla. El proceso de sentarte frente al papel en blanco y pensar, desarrollar y acabar creando algo nuevo. No tiene que ser perfecto ni totalmente original, pero tiene que ser tuyo.</li>
                 </ul>
             </div>
-                    <a href="https://forms.gle/Psa5Sn2Ky9JStahJ7" target="_blank" rel="noopener noreferrer" style="text-decoration: none; display: block; color: inherit;">
-            <section style="margin: auto; max-width: 600px; padding: 2rem; background: var(--primary-green); border-radius: 12px; border-left: 4px solid var(--accent-green); cursor: pointer; transition: transform 0.2s ease;">
-                <h2 style="color: var(--bg-light); margin-bottom: 1rem; text-align: center;">IR AL FORMULARIO</h2>
+
+            <!-- Envío de textos (projects/js/colaboracion.js). Llegan a Supabase: ver colaboraciones_setup.sql -->
+            <section class="colab" id="enviar-texto">
+                <h2>Envíame tu texto</h2>
+
+                <!-- Visible hasta que arranca colaboracion.js: si el navegador es muy antiguo, se queda -->
+                <p id="colab-no-disponible">Tu navegador no puede usar este formulario. Prueba desde otro dispositivo, o escríbeme por el <a href="#colab-idea">formulario de Google</a>.</p>
+
+                <form id="colab-form" hidden>
+                    <p id="colab-recuperado" class="colab-aviso" hidden>
+                        He recuperado lo que tenías a medias. Si habías elegido un archivo o una imagen, vuelve a elegirlos.
+                        <button type="button" id="colab-empezar" class="colab-enlace">Empezar de cero</button>
+                    </p>
+
+                    <fieldset id="colab-campos">
+                        <label class="colab-campo">
+                            <span>Elige un archivo <span class="colab-pista">(.txt, .md, .docx, .odt o .pdf, máx. 5 MB)</span></span>
+                            <input type="file" id="colab-archivo" accept=".txt,.md,.markdown,.docx,.odt,.pdf">
+                        </label>
+                        <div id="colab-archivo-ficha" class="colab-ficha" hidden></div>
+                        <div id="colab-avisos" class="colab-aviso" role="status" aria-live="polite" hidden></div>
+
+                        <div class="colab-campo">
+                            <span id="colab-editor-etiqueta">O pega o escribe aquí tu texto</span>
+                            <div class="colab-barra">
+                                <button type="button" id="colab-bold" aria-label="Negrita" title="Negrita"><strong>N</strong></button>
+                                <button type="button" id="colab-italic" aria-label="Cursiva" title="Cursiva"><em>K</em></button>
+                                <span id="colab-palabras" class="colab-pista"></span>
+                            </div>
+                            <div id="colab-editor" class="colab-editor" contenteditable="true" role="textbox"
+                                 aria-multiline="true" aria-labelledby="colab-editor-etiqueta"></div>
+                            <span class="colab-pista">Se conservan los párrafos, la negrita, la cursiva y el tachado. Los títulos, las listas y los enlaces se quedan como texto normal.</span>
+                        </div>
+
+                        <label class="colab-campo">
+                            <span>Título <span aria-hidden="true">*</span></span>
+                            <input type="text" id="colab-titulo" maxlength="120" required autocomplete="off">
+                        </label>
+
+                        <label class="colab-campo">
+                            <span>Pseudónimo <span aria-hidden="true">*</span></span>
+                            <input type="text" id="colab-pseudonimo" maxlength="60" required autocomplete="off">
+                        </label>
+
+                        <label class="colab-campo">
+                            <span>Cómo te respondo <span aria-hidden="true">*</span></span>
+                            <input type="text" id="colab-contacto" maxlength="120" required placeholder="Email, teléfono, Instagram…">
+                            <span class="colab-pista">Solo lo uso para hablar contigo sobre tu texto. No se publica, y lo borro si me lo pides.</span>
+                        </label>
+
+                        <label class="colab-campo">
+                            <span>Imagen <span class="colab-pista">(opcional)</span></span>
+                            <input type="file" id="colab-imagen" accept="image/jpeg,image/png,image/webp">
+                        </label>
+                        <div id="colab-imagen-ficha" class="colab-ficha" hidden></div>
+                        <label class="colab-campo" id="colab-pie-campo" hidden>
+                            <span>Pie de la imagen</span>
+                            <input type="text" id="colab-pie" maxlength="300" autocomplete="off">
+                        </label>
+
+                        <!-- Trampa para bots: nadie la ve. Si llega rellena, la base de datos rechaza el envío -->
+                        <label class="colab-campo colab-trampa" id="colab-trampa">
+                            <span>Deja este campo vacío</span>
+                            <input type="text" id="colab-web" name="web" tabindex="-1" autocomplete="off">
+                        </label>
+                    </fieldset>
+
+                    <button type="submit" id="colab-enviar" class="btn-colaborar">Enviar</button>
+                    <p id="colab-estado" class="colab-estado" role="status" aria-live="polite"></p>
+                </form>
+
+                <div id="colab-gracias" tabindex="-1" hidden>
+                    <p><strong>¡Recibido! Muchas gracias.</strong></p>
+                    <p>Lo leeré y te escribiré al contacto que me has dejado. Si en una semana no te he contestado, avísame por donde solemos hablar.</p>
+                    <button type="button" id="colab-otro" class="btn-colaborar">Enviar otro texto</button>
+                </div>
             </section>
-        </a>
+
+            <section class="colab" id="colab-idea">
+                <h2>¿Solo tienes una idea?</h2>
+                <p>Cuéntamela y la trabajamos entre los dos.</p>
+                <a href="https://forms.gle/Psa5Sn2Ky9JStahJ7" target="_blank" rel="noopener noreferrer" class="btn-colaborar">Ir al formulario</a>
+            </section>
         </div>
     </main>
 
     <footer>
         <p>&copy; 2026 Fran Matorras</p>
     </footer>
+
+    <script src="/fiesta-config.js"></script>
+    <script src="../js/clean.js"></script>
+    <script src="../js/colaboracion-convertir.js"></script>
+    <script src="../js/colaboracion.js"></script>
 </body>
 </html>

@@ -3553,3 +3553,306 @@ img.bn-portada-imagen {
         display: none;
     }
 }
+
+/* ===== COLABORACION-BOLETIN.HTML: envío de textos (ver projects/js/colaboracion.js) ===== */
+.colab {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    background: rgba(255, 255, 255, 0.95);
+    border-left: 4px solid var(--accent-green);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(45, 94, 78, 0.12);
+    scroll-margin-top: 6rem;
+}
+
+.colab h2 {
+    margin-bottom: 1rem;
+    color: var(--primary-green);
+}
+
+.colab p {
+    margin-bottom: 1rem;
+}
+
+.colab [hidden] {
+    display: none;
+}
+
+.colab fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    min-width: 0; /* sin esto un fieldset no encoge en el móvil */
+    margin-bottom: 1.25rem;
+    border: none;
+}
+
+.colab-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+/* 16px justo: por debajo de eso Safari en iOS hace zoom al enfocar el campo. */
+.colab-campo input,
+.colab-editor {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text-dark);
+    background: #fff;
+    border: 1px solid var(--light-green);
+    border-radius: 6px;
+}
+
+.colab-editor {
+    min-height: 14rem;
+    max-height: 70vh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.colab-editor p {
+    margin-bottom: 0.9rem;
+}
+
+.colab-editor strong,
+.colab-editor b {
+    font-weight: 700;
+}
+
+.colab-pista {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: #5b6b68;
+}
+
+.colab-barra {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.colab-barra button,
+.colab-quitar {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    font-size: 1rem;
+    color: var(--primary-green);
+    background: var(--bg-light);
+    border: 1px solid var(--light-green);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.colab-barra .colab-pista {
+    margin-left: auto;
+}
+
+.colab-aviso {
+    padding: 0.75rem 1rem;
+    background: var(--bg-light);
+    border-left: 4px solid var(--light-green);
+    border-radius: 6px;
+}
+
+.colab-aviso p:last-child {
+    margin-bottom: 0;
+}
+
+.colab-ficha {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.colab-ficha img {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.colab-enlace {
+    font: inherit;
+    color: var(--primary-green);
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* Fuera de la pantalla y no con display: none, que muchos bots detectan */
+.colab-trampa {
+    position: absolute;
+    left: -9999px;
+}
+
+.colab .btn-colaborar {
+    min-height: 44px;
+    font-size: 1rem;
+    border: none;
+    cursor: pointer;
+}
+
+.colab .btn-colaborar:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.colab-estado {
+    min-height: 1.6em;
+    margin-top: 0.75rem;
+}
+
+.colab-estado--error {
+    font-weight: 600;
+    color: var(--primary-terracotta);
+}
+
+/* ===== BUZON.HTML: lectura privada de los envíos (ver projects/js/buzon.js) ===== */
+.colab-envio {
+    margin-bottom: 0.75rem;
+    background: #fff;
+    border: 1px solid var(--light-green);
+    border-radius: 8px;
+}
+
+.colab-envio summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    min-height: 44px;
+    padding: 0.7rem 1rem;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.colab-envio-titulo {
+    font-weight: 700;
+    color: var(--primary-green);
+}
+
+.colab-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.colab-chip {
+    padding: 0.1rem 0.5rem;
+    font-size: 0.8rem;
+    color: var(--primary-green);
+    background: var(--bg-light);
+    border-radius: 999px;
+}
+
+.colab-chip--falta {
+    font-weight: 600;
+    color: #fff;
+    background: var(--primary-terracotta);
+}
+
+.colab-envio-cuerpo {
+    padding: 0 1rem 1rem;
+    border-top: 1px solid var(--light-green);
+}
+
+.colab-datos {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 1rem;
+    margin: 1rem 0;
+    overflow-wrap: anywhere;
+}
+
+.colab-datos dt {
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.colab-datos .colab-enlace {
+    padding: 0;
+    text-align: left;
+}
+
+.colab-figura {
+    margin: 0 0 1rem;
+}
+
+.colab-figura img {
+    display: block;
+    max-width: 100%;
+    max-height: 60vh;
+    margin-bottom: 0.4rem;
+    border-radius: 6px;
+}
+
+.colab-figura figcaption {
+    font-style: italic;
+}
+
+.colab-texto {
+    max-height: 70vh;
+    margin-top: 0.5rem;
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    background: var(--bg-light);
+    border-radius: 6px;
+}
+
+.colab-texto p {
+    margin-bottom: 0.9rem;
+}
+
+.colab-texto p:last-child {
+    margin-bottom: 0;
+}
+
+.colab-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.colab-acciones button {
+    min-height: 44px;
+    padding: 0 1rem;
+    font: inherit;
+    color: var(--primary-green);
+    background: var(--bg-light);
+    border: 1px solid var(--light-green);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.colab-acciones .colab-borrar {
+    margin-left: auto;
+    color: var(--primary-terracotta);
+    border-color: var(--primary-terracotta);
+}
+
+.colab-acciones button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* El aviso de cada envío solo ocupa sitio cuando dice algo */
+.colab-envio-cuerpo .colab-estado {
+    margin-bottom: 0;
+}
+
+.colab-envio-cuerpo .colab-estado:empty {
+    display: none;
+}
